@@ -7,7 +7,7 @@ authors:
     given-names: Runguo
     affiliation: "University of Illinois Urbana-Champaign"
 license: MIT
-repository-code: "https://github.com/LiRunGuo/PredImagine"
+repository-code: "https://github.com/FlopWise/PredImagine"
 keywords:
   - latent visual imagination
   - flow matching
