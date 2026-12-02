@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper (BibTeX in the README once it has an arXiv identifier)."
+type: software
+title: "PredImagine: code for reproduction"
+authors:
+  - family-names: Li
+    given-names: Runguo
+    affiliation: "University of Illinois Urbana-Champaign"
+license: MIT
+repository-code: "https://github.com/LiRunGuo/PredImagine"
+keywords:
+  - latent visual imagination
+  - flow matching
+  - vision-language models

@@ -1,0 +1,29 @@
+--- a/scripts/train/train_wm_vlm.py
++++ b/scripts/train/train_wm_vlm.py
+@@ -609,11 +609,13 @@
+         # target gets the gradient, so codes can specialise on different valid targets. A fraction WMVLM_MH_EXPLORE of
+         # steps, and the first WMVLM_MH_WARMUP steps, train a random code instead, so that no code goes untrained.
+         # WMVLM_MH_FRESH=1 draws M new noises every step instead (conditional IMLE). With no flow loss (stage 2) a
+-        # random code is read. Unset: training is unchanged.
++        # random code is read. WMVLM_MH_FLOW=p makes a fraction p of steps plain flow steps (fresh noise, the usual t) instead
++        # of a competition at t = 0, so the branch also learns denoising. Unset: training is unchanged.
+         self.mh_codes = int(os.environ.get("WMVLM_MH_CODES", "0"))
+         self.mh_explore = float(os.environ.get("WMVLM_MH_EXPLORE", "0.1"))
+         self.mh_warmup = int(os.environ.get("WMVLM_MH_WARMUP", "0"))
+         self.mh_fresh = os.environ.get("WMVLM_MH_FRESH", "0") == "1"
++        self.mh_flow = float(os.environ.get("WMVLM_MH_FLOW", "0"))
+         self.mh_noise = [make_flow_noise(seed) for seed in range(self.mh_codes)]
+         if self.flow_source_mode == GAUSSIAN_NOISE_FLOW_SOURCE:
+             if (self.fixed_flow_noise is None) != (self.fixed_flow_timestep is None):
+@@ -690,6 +692,11 @@
+         inputs: dict[str, torch.Tensor],
+     ) -> dict[str, torch.Tensor]:
+         device = inputs["input_ids"].device
++        if self.mh_flow and float(self.model.config.wm_vlm_flow_loss_weight) > 0 and random.random() < self.mh_flow:
++            zero = torch.zeros((), dtype=torch.float32, device=device)
++            for name in [f"mh_win_{index}" for index in range(self.mh_codes)] + ["mh_spread"]:
++                self.component_sums[name] = self.component_sums.get(name, torch.zeros_like(zero)) + zero
++            return inputs
+         block_counts = inputs.get("latent_block_counts")
+         flow_items = (
+             int(inputs["input_ids"].shape[0])

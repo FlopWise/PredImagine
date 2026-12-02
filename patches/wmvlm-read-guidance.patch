@@ -1,0 +1,48 @@
+diff --git a/wm_vlm/generation.py b/wm_vlm/generation.py
+--- a/wm_vlm/generation.py
++++ b/wm_vlm/generation.py
+@@ -2,6 +2,7 @@
+ 
+ from __future__ import annotations
+ 
++import os
+ from collections.abc import Callable
+ from typing import Any
+ 
+@@ -16,6 +17,28 @@ from .constants import (
+ )
+ 
+ 
++# PredImagine: training-free t = 0 guidance at read time. At t = 0 the unconditional squared-error optimum is the data mean
++# E[z] (main paper, Proposition 1), so classifier-free guidance at t = 0 needs no unconditional model:
++# z <- mu + w (z - mu), with mu the mean oracle latent of the task's training set (predimagine.eval.wmvlm_oracle_mean).
++# WMVLM_READ_GUIDE=w and WMVLM_READ_MEAN=<.pt, shape [latent tokens, hidden]>. Unset, or w = 1: unchanged.
++_PI_READ_MEAN: dict[str, torch.Tensor] = {}
++
++
++def pi_read_guidance(tokens: torch.Tensor) -> torch.Tensor:
++    weight = float(os.environ.get("WMVLM_READ_GUIDE", "1") or 1)
++    path = os.environ.get("WMVLM_READ_MEAN", "")
++    if weight == 1.0:
++        return tokens
++    if not path:
++        raise ValueError("WMVLM_READ_GUIDE is set but WMVLM_READ_MEAN is not")
++    if path not in _PI_READ_MEAN:
++        _PI_READ_MEAN[path] = torch.load(path, map_location="cpu").float()
++    mean = _PI_READ_MEAN[path].to(device=tokens.device)
++    if tuple(mean.shape) != tuple(tokens.shape[-2:]):
++        raise ValueError(f"read mean {tuple(mean.shape)} does not match latent tokens {tuple(tokens.shape)}")
++    return (mean + weight * (tokens.float() - mean)).to(tokens.dtype)
++
++
+ def _sample_token(logits: torch.Tensor, *, temperature: float, top_p: float) -> int:
+     if temperature <= 0:
+         return int(logits.argmax(dim=-1).item())
+@@ -578,6 +601,7 @@ def generate_wm_vlm_tokens(
+                     mode=generated_latent_ablation,
+                     seed=generated_latent_ablation_seed + block_index,
+                 )
++                current_visual_tokens = pi_read_guidance(current_visual_tokens)
+             visual_blocks.append(current_visual_tokens)
+             if use_generated_pixel_consumer:
+                 if capture_generated_pixels:

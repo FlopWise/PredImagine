@@ -1,0 +1,92 @@
+diff --git a/wm_vlm/modeling.py b/wm_vlm/modeling.py
+--- a/wm_vlm/modeling.py
++++ b/wm_vlm/modeling.py
+@@ -1678,7 +1678,9 @@
+             output_attentions=False,
+         )
+         reasoning_hidden = hidden_states[reasoning_mask].reshape(expected)
+-        return self.flow_velocity_head(reasoning_hidden)
++        return self._flow_head_velocity(
++            self.flow_velocity_head(reasoning_hidden), flow_states, flow_timesteps
++        )
+ 
+     def conditioned_text_logits(
+         self,
+@@ -1724,6 +1726,18 @@
+         )
+         return self.lm_head(hidden_states)
+ 
++    def _flow_head_velocity(
++        self, head_output: torch.Tensor, flow_states: torch.Tensor, flow_timesteps: torch.Tensor
++    ) -> torch.Tensor:
++        """PredImagine: velocity from the flow head. With x-prediction (config wm_vlm_flow_prediction = "x") the
++        head predicts the clean target x and v = (x - x_t) / (1 - t), with 1 - t clipped at 0.05 as in JiT.
++        The head then never has to reproduce the noise sample, and at t = 0 it is a regressor of the target."""
++        if getattr(self.config, "wm_vlm_flow_prediction", "v") != "x":
++            return head_output
++        remaining = (1.0 - flow_timesteps.float()).clamp_min(0.05).view(-1, 1, 1)
++        velocity = (head_output.float() - flow_states.float()) / remaining
++        return velocity.to(head_output.dtype)
++
+     def predict_next_flow_velocity(
+         self,
+         *,
+@@ -1797,7 +1811,11 @@
+             flow_timesteps=flow_timesteps,
+             output_attentions=False,
+         )
+-        return self.flow_velocity_head(hidden_states[current_mask]).unsqueeze(0)
++        return self._flow_head_velocity(
++            self.flow_velocity_head(hidden_states[current_mask]).unsqueeze(0),
++            flow_states,
++            flow_timesteps,
++        )
+ 
+     def forward(
+         self,
+@@ -2012,10 +2030,22 @@
+                     self.flow_velocity_head(block_hidden[current_mask])
+                 )
+             predicted_velocity = torch.stack(predicted_blocks, dim=0)
++        flow_head_output = predicted_velocity
++        predicted_velocity = self._flow_head_velocity(
++            predicted_velocity, flow_states, flow_timesteps
++        )
+ 
+         predicted_float = predicted_velocity.float()
+         velocity_float = target_velocity.float()
+         flow_loss = F.mse_loss(predicted_float, velocity_float)
++        # PredImagine: with x-prediction, WMVLM_FLOW_LOSS=x (training only) puts the loss on the target itself, so
++        # every t weighs the same; the velocity loss weighs the target error by 1 / (1 - t)^2, i.e. toward
++        # the data end, where the flow state already shows the target and the condition is not needed.
++        if (
++            getattr(self.config, "wm_vlm_flow_prediction", "v") == "x"
++            and os.environ.get("WMVLM_FLOW_LOSS", "v") == "x"
++        ):
++            flow_loss = F.mse_loss(flow_head_output.float(), targets.float())
+         predicted_endpoint = flow_states + (1.0 - interpolation) * predicted_velocity
+         endpoint_float = predicted_endpoint.float()
+         targets_float = targets.float()
+diff --git a/wm_vlm/tokens.py b/wm_vlm/tokens.py
+--- a/wm_vlm/tokens.py
++++ b/wm_vlm/tokens.py
+@@ -2,6 +2,7 @@
+ 
+ from __future__ import annotations
+ 
++import os
+ from typing import Any
+ 
+ from .constants import (
+@@ -183,6 +184,11 @@
+     model.config.wm_vlm_ce_weight = float(ce_weight)
+     model.config.wm_vlm_flow_noise_scale = float(flow_noise_scale)
+     model.config.wm_vlm_flow_source_mode = flow_source_mode
++    # PredImagine: WMVLM_FLOW_PRED=x makes the flow head predict the clean target instead of the velocity
++    # (JiT-style x-prediction). Kept in the config, so later stages and sampling read it too.
++    model.config.wm_vlm_flow_prediction = os.environ.get(
++        "WMVLM_FLOW_PRED", getattr(model.config, "wm_vlm_flow_prediction", "v")
++    )
+     model.config.wm_vlm_parallel_tokens = True
+     model.config.wm_vlm_initialized = True
+ 

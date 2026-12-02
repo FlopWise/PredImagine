@@ -1,0 +1,33 @@
+diff --git a/wm_vlm/modeling.py b/wm_vlm/modeling.py
+index 3f45b19..bd800fb 100644
+--- a/wm_vlm/modeling.py
++++ b/wm_vlm/modeling.py
+@@ -17,6 +17,7 @@ from __future__ import annotations
+ 
+ import copy
+ import math
++import os
+ from dataclasses import dataclass
+ from typing import Any
+ 
+@@ -1882,6 +1883,20 @@ class WMVLMForConditionalGeneration(WMVLMBaseForConditionalGeneration):
+             flow_timesteps = flow_timesteps.mul(1.0 - 2.0 * timestep_epsilon).add(
+                 timestep_epsilon
+             )
++            # PredImagine: WMVLM_FLOW_T_SHIFT=s > 1 moves training timesteps toward the noise end (t = 0),
++            # SD3-style on the noise level sigma = 1 - t: sigma <- s * sigma / (1 + (s - 1) * sigma).
++            # There the target is not yet visible in the flow state, so the velocity must come
++            # from the condition. Unset (s = 1) keeps the uniform release schedule.
++            t_shift = float(os.environ.get("WMVLM_FLOW_T_SHIFT", "1"))
++            if t_shift != 1.0:
++                sigma = 1.0 - flow_timesteps
++                flow_timesteps = 1.0 - t_shift * sigma / (1.0 + (t_shift - 1.0) * sigma)
++            # PredImagine: WMVLM_FLOW_T0_PROB=p trains a fraction p of the blocks at t = 0 exactly (pure noise,
++            # the K = 1 sampling step), where only the condition can lower the loss.
++            t0_prob = float(os.environ.get("WMVLM_FLOW_T0_PROB", "0"))
++            if t0_prob > 0:
++                anchor = torch.rand_like(flow_timesteps) < t0_prob
++                flow_timesteps = torch.where(anchor, torch.zeros_like(flow_timesteps), flow_timesteps)
+         else:
+             flow_timesteps = flow_timesteps.to(device=base_inputs.device, dtype=torch.float32)
+         if flow_timesteps.shape != (total_blocks,):

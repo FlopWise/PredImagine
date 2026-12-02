@@ -1,0 +1,14 @@
+--- a/wm_vlm/modeling.py
++++ b/wm_vlm/modeling.py
+@@ -2148,6 +2148,11 @@
+                         consumer_tokens = consumer_tokens.detach()
+                 else:
+                     consumer_tokens = targets
++                    # WMVLM_ORACLE_NOISE=s adds N(0, s^2) to the oracle targets the consumer reads in training (oracle_target
++                    # consumers only), so a shared consumer also learns to read imperfect latents. Unset: unchanged.
++                    oracle_noise = float(os.environ.get("WMVLM_ORACLE_NOISE", "0") or 0)
++                    if oracle_noise > 0 and self.training:
++                        consumer_tokens = targets + oracle_noise * torch.randn_like(targets)
+             consumer_inputs = base_inputs.masked_scatter(
+                 reasoning_mask.unsqueeze(-1).expand_as(base_inputs),
+                 consumer_tokens.reshape(-1),

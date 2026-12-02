@@ -1,0 +1,88 @@
+--- a/scripts/train/train_wm_vlm.py
++++ b/scripts/train/train_wm_vlm.py
+@@ -8,6 +8,7 @@
+ import json
+ import os
+ from pathlib import Path
++import random
+ import sys
+ from typing import Any
+ 
+@@ -603,6 +604,17 @@
+             ) * float(self.model.config.wm_vlm_flow_noise_scale)
+ 
+         self.fixed_flow_noise = make_flow_noise(fixed_flow_noise_seed)
++        # PredImagine: WMVLM_MH_CODES=M trains M competing hypotheses, each one fixed noise tensor read at t = 0 (code i is the
++        # tensor the evaluator draws for --flow-seed i). Each step only the code whose endpoint lands closest to the
++        # target gets the gradient, so codes can specialise on different valid targets. A fraction WMVLM_MH_EXPLORE of
++        # steps, and the first WMVLM_MH_WARMUP steps, train a random code instead, so that no code goes untrained.
++        # WMVLM_MH_FRESH=1 draws M new noises every step instead (conditional IMLE). With no flow loss (stage 2) a
++        # random code is read. Unset: training is unchanged.
++        self.mh_codes = int(os.environ.get("WMVLM_MH_CODES", "0"))
++        self.mh_explore = float(os.environ.get("WMVLM_MH_EXPLORE", "0.1"))
++        self.mh_warmup = int(os.environ.get("WMVLM_MH_WARMUP", "0"))
++        self.mh_fresh = os.environ.get("WMVLM_MH_FRESH", "0") == "1"
++        self.mh_noise = [make_flow_noise(seed) for seed in range(self.mh_codes)]
+         if self.flow_source_mode == GAUSSIAN_NOISE_FLOW_SOURCE:
+             if (self.fixed_flow_noise is None) != (self.fixed_flow_timestep is None):
+                 raise ValueError(
+@@ -671,6 +683,50 @@
+             device=inputs["input_ids"].device,
+         )
+         return conditioned
++
++    def _apply_multi_hypothesis(
++        self,
++        model,
++        inputs: dict[str, torch.Tensor],
++    ) -> dict[str, torch.Tensor]:
++        device = inputs["input_ids"].device
++        block_counts = inputs.get("latent_block_counts")
++        flow_items = (
++            int(inputs["input_ids"].shape[0])
++            if block_counts is None
++            else int(block_counts.detach().cpu().sum().item())
++        )
++        noises = [
++            (torch.randn_like(noise) * float(self.model.config.wm_vlm_flow_noise_scale) if self.mh_fresh else noise)
++            .to(device=device)
++            .expand(flow_items, -1, -1)
++            for noise in self.mh_noise
++        ]
++        timesteps = torch.zeros((flow_items,), dtype=torch.float32, device=device)
++        pick = random.randrange(self.mh_codes)
++        spread = torch.zeros((), dtype=torch.float32, device=device)
++        compete = (
++            float(self.model.config.wm_vlm_flow_loss_weight) > 0
++            and self.state.global_step >= self.mh_warmup
++            and random.random() >= self.mh_explore
++        )
++        if compete:
++            with torch.no_grad():
++                errors = torch.stack(
++                    [
++                        model(**{**inputs, "flow_noise": noise, "flow_timesteps": timesteps}).endpoint_mse.float()
++                        for noise in noises
++                    ]
++                )
++            pick = int(errors.argmin().item())
++            spread = errors.mean() - errors.min()
++        # Every rank adds the same names each step: _flush_components reduces them position by position
++        for index in range(self.mh_codes):
++            name = f"mh_win_{index}"
++            won = torch.full((), float(index == pick), dtype=torch.float32, device=device)
++            self.component_sums[name] = self.component_sums.get(name, torch.zeros_like(won)) + won
++        self.component_sums["mh_spread"] = self.component_sums.get("mh_spread", torch.zeros_like(spread)) + spread
++        return {**inputs, "flow_noise": noises[pick], "flow_timesteps": timesteps}
+ 
+     def compute_loss(
+         self,
+@@ -679,7 +735,7 @@
+         return_outputs: bool = False,
+         num_items_in_batch: torch.Tensor | None = None,
+     ):
+-        inputs = self._apply_fixed_flow(inputs)
++        inputs = self._apply_multi_hypothesis(model, inputs) if self.mh_codes else self._apply_fixed_flow(inputs)
+         loss, outputs = super().compute_loss(
+             model,
+             inputs,
