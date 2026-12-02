@@ -6,7 +6,7 @@ window.fillV = () => {
   const F = { ...window.FACTS, ...window.TYPED };
   const three = (v) => Number(v).toFixed(3);
   const fmt = {
-    failure1From: three, failure1To: three, repairFrom: three, repairTo: three, chance: three,
+    failure1From: three, failure1To: three, repairFrom: three, repairTo: three, chance: (v) => Number(v).toFixed(2),
     failure2: (v) => Number(v).toFixed(1),
     openShare: (v) => String(Math.round(v)),
   };
