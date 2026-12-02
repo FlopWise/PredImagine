@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PredImagine · Latent visual imagination needs prediction more than generation</title>
+<meta name="description" content="PredImagine trains a vision-language model's latent imagination to predict the clean intermediate state. It repairs two hidden failures of flow-matching producers and reproduces from this repository.">
+<link rel="canonical" href="https://flopwise.github.io/PredImagine/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PredImagine">
+<meta property="og:title" content="PredImagine · Latent visual imagination needs prediction more than generation">
+<meta property="og:description" content="Clean-target prediction repairs a fixed-noise regressor and a question-blind flow in WM-VLM. Code and reproduction commands.">
+<meta property="og:url" content="https://flopwise.github.io/PredImagine/">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{ "@context": "https://schema.org", "@graph": [
+  { "@type": "SoftwareSourceCode", "@id": "https://flopwise.github.io/PredImagine/#software", "name": "PredImagine",
+    "codeRepository": "https://github.com/FlopWise/PredImagine", "license": "https://opensource.org/license/mit",
+    "programmingLanguage": "Python", "author": { "@type": "Person", "name": "Runguo Li" } },
+  { "@type": "ScholarlyArticle", "@id": "https://flopwise.github.io/PredImagine/#paper", "headline": "PredImagine: Latent Visual Imagination by Clean-Target Prediction, and What Flow Matching Adds",
+    "url": "https://flopwise.github.io/PredImagine/", "author": [{ "@type": "Person", "name": "Runguo Li" }] }
+] }
+</script>
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/svg+xml" href="media/favicon.svg">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.replace('no-js', 'js');</script>
+<script src="data/results.js"></script>
+<script src="data/facts.js"></script>
+<script src="content.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="nav__in">
+    <a class="lockup" href="#top"><span>PredImagine</span></a>
+    <nav class="nav__links" aria-label="Sections">
+      <a href="#method">Method</a><a href="#start">Start</a><a href="#results">Results</a><a href="#repair">Repair</a><a href="#cite">Cite</a>
+    </nav>
+    <a class="btn btn--ghost btn--s" href="https://github.com/FlopWise/PredImagine" rel="noopener">GitHub</a>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero" id="top" aria-labelledby="hero-h">
+  <div class="wrap hero__grid">
+    <div class="hero__copy">
+      <p class="eyebrow" data-in style="--d:0"><span>Latent visual imagination</span></p>
+      <h1 class="hero__h" id="hero-h" data-in style="--d:0">Latent visual imagination needs prediction more than&nbsp;generation.</h1>
+      <p class="hero__sub" data-in style="--d:1">PredImagine trains the producer of a vision-language model's imagined latents to predict the clean intermediate state. It repairs two hidden failures of flow-matching imagination, with no new parameters and no inference cost.</p>
+      <p class="hero__cta" data-in style="--d:2">
+        <a class="btn btn--acc" href="https://github.com/FlopWise/PredImagine" rel="noopener">Open on GitHub</a>
+        <a class="btn btn--ghost" href="#start">Quick start</a>
+        <a class="qlink" href="#cite">Cite</a>
+      </p>
+      <ol class="pillars" data-in style="--d:3">
+        <li><b>The released producer depends on its noise seed.</b> Accuracy on Tetris-2D falls from <span data-v="failure1From"></span> to <span data-v="failure1To"></span> when only the seed changes (chance <span data-v="chance"></span>).<script>fillV()</script></li>
+        <li><b>The repaired flow holds at a fresh draw.</b> At 7B, accuracy goes from <span data-v="repairFrom"></span> at the training draw to <span data-v="repairTo"></span> at a new one.<script>fillV()</script></li>
+        <li><b>The default flow barely uses the question.</b> Its imagined latent depends on the question by at most <span data-v="failure2"></span>%, at any flow time.<script>fillV()</script></li>
+      </ol>
+    </div>
+    <figure class="hero__fig" data-in style="--d:2">
+      <img src="media/teaser.png" width="580" height="497" alt="Diagram: the producer imagines a latent that the consumer reads. Panels show the release's accuracy against noise seed, every producer on its shared consumer, and the valid placements of the imagined shape.">
+      <figcaption class="note">A producer imagines a hidden intermediate image as latent tokens; a consumer reads them and answers. PredImagine changes only how the producer is trained.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="sec" id="method" aria-labelledby="method-h">
+  <div class="wrap">
+    <header class="sh" data-rv>
+      <p class="eyebrow"><span>01</span>Method</p>
+      <h2 class="sh__h" id="method-h">Predict the clean state, and train where the question decides&nbsp;it.</h2>
+      <p class="sh__lead">Both failures come from where the producer learns the question. At flow time t = 0 the producer sees only noise and the question, so the question alone sets its target.</p>
+    </header>
+    <figure class="card card--fig" data-rv>
+      <img src="media/fig1a-pipeline.png" width="1289" height="723" alt="The producer, the shared consumer and the controls. The producer imagines the latent from noise and the question; the consumer reads it and answers.">
+      <figcaption class="note"><b>Figure 1a.</b> The producer imagines the hidden intermediate image as latent tokens for the consumer to read. PredImagine changes only how the producer is trained (stage 1). Each producer is read by one shared consumer trained on oracle latents, the encodings of the true intermediate image.</figcaption>
+    </figure>
+    <div class="bento bento--2">
+      <div class="card" data-rv>
+        <p class="cardlabel">Clean-target prediction</p>
+        <p>The producer outputs the intermediate latent itself rather than the velocity, which stays well conditioned in high dimension.</p>
+        <a class="ev" href="https://github.com/FlopWise/PredImagine/blob/main/patches/wmvlm-flow-xpred.patch" rel="noopener">patches/wmvlm-flow-xpred.patch</a>
+      </div>
+      <div class="card" data-rv>
+        <p class="cardlabel">Training at t = 0</p>
+        <p>A share ρ of the training blocks sits exactly at t = 0, where the question decides the target. The rest is shifted toward noise.</p>
+        <a class="ev" href="https://github.com/FlopWise/PredImagine/blob/main/patches/wmvlm-flow-t-shift.patch" rel="noopener">patches/wmvlm-flow-t-shift.patch</a>
+      </div>
+    </div>
+    <div class="formula card" data-rv>
+      <p class="cardlabel">Objective</p>
+      <p class="formula__eq">min<sub>θ</sub> E ‖ f<sub>θ</sub>(z<sub>t</sub>, c, t) − z ‖²,&ensp; z<sub>t</sub> = (1 − t) ε + t z,&ensp; t ∼ ρ δ<sub>0</sub> + (1 − ρ) π<sub>s</sub></p>
+      <p class="note">z is the latent of the intermediate image, c the question, ε the noise, and π<sub>s</sub> uniform t under the time shift s = 3.</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec sec--alt" id="start" aria-labelledby="start-h">
+  <div class="wrap">
+    <header class="sh" data-rv>
+      <p class="eyebrow"><span>02</span>Start</p>
+      <h2 class="sh__h" id="start-h">Check the code and the tables in four&nbsp;commands.</h2>
+      <p class="sh__lead">The tests need only CPU and Python 3.11. The GPU reproduction is in <code>docs/reproduce.md</code>.</p>
+    </header>
+    <div class="bento bento--2">
+      <div class="term" data-rv>
+        <span class="term__k">For you</span>
+        <button type="button" class="tbtn" data-copy="cmd-start" aria-label="Copy the commands">copy</button>
+<pre class="term__body" id="cmd-start"><code>git clone https://github.com/FlopWise/PredImagine &amp;&amp; cd PredImagine
+python3 -m venv .venv &amp;&amp; . .venv/bin/activate &amp;&amp; pip install pytest
+python -m pytest -q
+less docs/reproduce.md</code></pre>
+      </div>
+      <div class="term" data-rv>
+        <span class="term__k">For your agent</span>
+        <button type="button" class="tbtn" data-copy="cmd-agent" aria-label="Copy the instruction">copy</button>
+<pre class="term__body" id="cmd-agent"><code>Reproduce the Tetris-2D row of Table 4 of github.com/FlopWise/PredImagine. Follow docs/reproduce.md and report each number against its expected value.</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="results" aria-labelledby="results-h">
+  <div class="wrap">
+    <header class="sh" data-rv>
+      <p class="eyebrow"><span>03</span>Results</p>
+      <h2 class="sh__h" id="results-h">The release depends on its noise seed, and the default flow ignores the&nbsp;question.</h2>
+      <p class="sh__lead">Accuracy, ID / OOD. Values are the paper's, stored in <code>results/main_table.json</code>.</p>
+    </header>
+    <figure class="card card--fig" data-rv aria-labelledby="fig3-cap">
+      <img src="media/fig3-cond-gap.png" width="1025" height="1075" alt="Conditional gap of the default flow over flow time. At no flow time is the error on a sample's own target far below its error on other targets.">
+      <figcaption class="note" id="fig3-cap"><b>Figure 3.</b> The conditional gap Δ(t) of the default flow is never more than <span data-v="failure2"></span>%, so its output barely depends on the question.<script>fillV()</script> Tetris-2D, 3B stage-1 producers, one training seed per arm.</figcaption>
+    </figure>
+    <div class="card" data-rv>
+      <p class="cardlabel">Failure 1 · the released WM-VLM-7B on Tetris-2D, K1 steps</p>
+      <div class="tbl" data-table="release"></div>
+      <p class="note">Only the noise seed changes between the first two rows; chance is 0.25.
+        Evidence: <a class="ev" href="https://github.com/FlopWise/PredImagine/blob/main/results/main_table.json" rel="noopener">results/main_table.json</a>.</p>
+    </div>
+    <figure class="card card--fig" data-rv aria-labelledby="chart-cap">
+      <div class="chart" data-chart="shared" role="img" aria-label="Bar chart: ID accuracy of four stage-1 producers on their shared consumer, at the training noise draw, for Tetris-2D, IB-pos1, IB-cw and IB-both."></div>
+      <figcaption class="note" id="chart-cap"><b>Shared consumer, K1 at the training draw.</b> Each producer is read by the same consumer trained on oracle latents; ID accuracy. Chance is 0.25.</figcaption>
+    </figure>
+    <details class="disc" data-rv><summary>The full table, ID / OOD</summary><div class="tbl" data-table="shared"></div></details>
+  </div>
+</section>
+
+<section class="sec sec--alt" id="repair" aria-labelledby="repair-h">
+  <div class="wrap">
+    <header class="sh" data-rv>
+      <p class="eyebrow"><span>04</span>Repair</p>
+      <h2 class="sh__h" id="repair-h">The flow variant keeps its accuracy at a new noise draw; the regressor does&nbsp;not.</h2>
+      <p class="sh__lead">At 7B, PredImagine's flow variant reads at the level of the release at the training draw, and it holds at a fresh draw.</p>
+    </header>
+    <div class="card" data-rv>
+      <p class="cardlabel">7B producers on their own consumers, K1 at the training draw, ID / OOD</p>
+      <div class="tbl" data-table="seven"></div>
+      <p class="note">Trainer seed 42. Evidence: <a class="ev" href="https://github.com/FlopWise/PredImagine/blob/main/results/main_table.json" rel="noopener">results/main_table.json</a>.</p>
+    </div>
+    <figure class="card card--fig" data-rv aria-labelledby="fig4-cap">
+      <img src="media/fig4-qualitative.png" width="1274" height="819" alt="Four questions, each with the imagined latent of each producer, read at the training noise and at a new one. The regressors' imagined answer changes with the noise seed; the flow's does not.">
+      <figcaption class="note" id="fig4-cap"><b>Figure 4.</b> What each producer imagines on four random IB-pos1 questions, read in one step at the regressors' training noise (s0) and at a new one (s1). Each cell shows the candidate nearest to the generated latent; ✓ marks the answer's rotation. The regressors' share with the right rotation falls to near chance at a new draw; the flow variant's does not change.</figcaption>
+    </figure>
+    <figure class="card card--fig" data-rv aria-labelledby="fig5-cap">
+      <img src="media/fig5-valid-states.png" width="1596" height="424" alt="Where the imagined shape lands among valid placements, for two noise seeds of the repaired flow.">
+      <figcaption class="note" id="fig5-cap"><b>Figure 5.</b> With k valid placements of the imagined shape, the repaired flow at two noise seeds lands on the same placement for <span data-v="openShare"></span>% of samples. The noise does not choose among valid states.<script>fillV()</script></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="sec" id="cite" aria-labelledby="cite-h">
+  <div class="wrap">
+    <header class="sh" data-rv>
+      <p class="eyebrow"><span>05</span>Cite</p>
+      <h2 class="sh__h" id="cite-h">Cite the paper and the code.</h2>
+      <p class="sh__lead">The BibTeX entry for the paper will be added with its arXiv identifier.</p>
+    </header>
+    <div class="term" data-rv>
+      <button type="button" class="tbtn" data-copy="bibtex" aria-label="Copy BibTeX">copy</button>
+<pre class="term__body" id="bibtex"><code>@misc{li2026predimagine,
+  title        = {PredImagine: Latent Visual Imagination by Clean-Target Prediction, and What Flow Matching Adds},
+  author       = {Runguo Li},
+  year         = {2026},
+  howpublished = {\url{https://github.com/FlopWise/PredImagine}},
+  note         = {Code for the reproduction of the paper}
+}</code></pre>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot"><div class="wrap">
+  <a href="https://github.com/FlopWise/PredImagine">GitHub</a> · <a href="https://github.com/FlopWise/PredImagine/blob/main/LICENSE">MIT licence</a> · Data from commit <code data-v="commit"></code>
+</div></footer><script>fillV()</script>
+<script src="app.js"></script>
+</body>
+</html>

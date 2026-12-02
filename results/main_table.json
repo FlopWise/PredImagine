@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "note": "Accuracy as printed in the paper, ID / OOD unless the row says otherwise. Chance is 0.25 on four-option questions. Each block names its place in the paper; docs/reproduce.md gives the command that reads it.",
+  "release": {
+    "source": "paper main text, release table (Table 2): WM-VLM-7B release on Tetris-2D, trainer seed not applicable",
+    "rows": [
+      {"row": "Noise seed 0", "K1": [0.870, 0.736], "K8": [0.738, 0.620]},
+      {"row": "Noise seed 1", "K1": [0.233, 0.216], "K8": [0.220, 0.204]},
+      {"row": "Oracle latents", "K1": [0.860, 0.884], "K8": null},
+      {"row": "Zeroed latents", "K1": [0.150, 0.166], "K8": null}
+    ]
+  },
+  "shared_k1_s0": {
+    "source": "paper main text, Table 4: shared consumer, K1 at the training draw s0, trainer seed 42",
+    "columns": ["x-prediction regression", "t=0 flow", "repaired flow", "velocity regression"],
+    "rows": [
+      {"task": "Tetris-2D", "values": [[0.578, 0.524], [0.542, 0.458], [0.537, 0.528], [0.562, 0.482]]},
+      {"task": "IB-pos1 (k=1)", "values": [[0.653, 0.725], [0.590, 0.675], [0.593, 0.656], [0.354, 0.415]]},
+      {"task": "IB-cw (k=1)", "values": [[0.768, 0.791], [0.628, 0.655], [0.698, 0.765], [0.721, 0.775]]},
+      {"task": "IB-both (k=2)", "values": [[0.598, 0.642], [0.468, 0.518], [0.483, 0.550], [0.649, 0.672]]}
+    ]
+  },
+  "seven_b": {
+    "source": "paper main text, Table 3 and Sec. 5.3 (7B, Tetris-2D, trainer seed 42); the shared-consumer values with seed 43 are in the supplement",
+    "own_consumer_k1_s0": [
+      {"producer": "WM-VLM release", "values": [0.858, 0.732]},
+      {"producer": "x-prediction regression", "values": [0.880, 0.724]},
+      {"producer": "repaired flow", "values": [0.920, 0.726]}
+    ],
+    "shared_consumer_k1_s0_id": {"x-prediction regression": 0.820, "repaired flow": 0.798, "release": 0.785},
+    "shared_consumer_k8_s1_fresh_draw": {"repaired flow": [0.810, 0.646]}
+  },
+  "facts": {
+    "failure1_seed0": 0.870,
+    "failure1_seed1": 0.233,
+    "failure2_max_gap_percent": 2.4,
+    "repair_training_draw": 0.798,
+    "repair_fresh_draw": 0.810,
+    "open_share_percent": 95,
+    "chance": 0.25
+  }
+}
