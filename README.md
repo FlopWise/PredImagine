@@ -1,5 +1,7 @@
 # PredImagine: Latent Visual Imagination by Clean-Target Prediction, and What Flow Matching Adds
 
+Project page: https://flopwise.github.io/PredImagine/
+
 Code for the paper of the same name. PredImagine changes only the stage-1 training of WM-VLM's producer, so the code is a
 set of patches to WM-VLM's public release plus our task generator, launch scripts and evaluation tools.
 
