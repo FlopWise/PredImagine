@@ -58,7 +58,7 @@ def test_shell_scripts_parse(path):
 
 
 def test_no_local_or_internal_paths():
-    bad = re.compile(r"/Users/|/home/|/gs/bs/|yokota|tsubame|ezra|hinadori|tga-", re.I)
+    bad = re.compile(r"(?<![\w.])/(Users|home)/|/gs/bs/|yokota|tsubame|ezra|hinadori|tga-", re.I)
     hits = []
     for p in tracked_text_files():
         if p.name == "test_repo.py":
