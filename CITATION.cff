@@ -5,7 +5,28 @@ title: "PredImagine: code for reproduction"
 authors:
   - family-names: Li
     given-names: Runguo
-    affiliation: "University of Illinois Urbana-Champaign"
+    affiliation: "University of Illinois at Urbana-Champaign (uiuc.edu) - US"
+  - family-names: Sheng
+    given-names: Xuhan
+    affiliation: "Institute of Science Tokyo (isct.ac.jp) - JP"
+  - family-names: GAO
+    given-names: JIE
+    affiliation: "University of Hong Kong (hku.hk) - HK"
+  - family-names: Wang
+    given-names: Yusen
+    affiliation: "Henan University (henu.edu.cn) - CN"
+  - family-names: Tu
+    given-names: Jiachen
+    affiliation: "University of Illinois at Urbana-Champaign (uiuc.edu) - US"
+  - family-names: Lu
+    given-names: Dezhen
+    affiliation: "Eberhard-Karls-Universität Tübingen (uni-tuebingen.de) - DE"
+  - family-names: Wang
+    given-names: Lixu
+    affiliation: "The Chinese University of Hong Kong Shenzhen (cuhk.edu.cn) - CN"
+  - family-names: liu
+    given-names: Mingzhe
+    affiliation: "Shenzhen University (szu.edu.cn) - CN"
 license: MIT
 repository-code: "https://github.com/FlopWise/PredImagine"
 keywords:

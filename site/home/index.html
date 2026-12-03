@@ -16,9 +16,9 @@
 { "@context": "https://schema.org", "@graph": [
   { "@type": "SoftwareSourceCode", "@id": "https://flopwise.github.io/PredImagine/#software", "name": "PredImagine",
     "codeRepository": "https://github.com/FlopWise/PredImagine", "license": "https://opensource.org/license/mit",
-    "programmingLanguage": "Python", "author": { "@type": "Person", "name": "Runguo Li" } },
+    "programmingLanguage": "Python", "author": [{ "@type": "Person", "name": "Runguo Li", "affiliation": { "@type": "Organization", "name": "University of Illinois at Urbana-Champaign (uiuc.edu) - US" } }, { "@type": "Person", "name": "Xuhan Sheng", "affiliation": { "@type": "Organization", "name": "Institute of Science Tokyo (isct.ac.jp) - JP" } }, { "@type": "Person", "name": "GAO JIE", "affiliation": { "@type": "Organization", "name": "University of Hong Kong (hku.hk) - HK" } }, { "@type": "Person", "name": "Yusen Wang", "affiliation": { "@type": "Organization", "name": "Henan University (henu.edu.cn) - CN" } }, { "@type": "Person", "name": "Jiachen Tu", "affiliation": { "@type": "Organization", "name": "University of Illinois at Urbana-Champaign (uiuc.edu) - US" } }, { "@type": "Person", "name": "Dezhen Lu", "affiliation": { "@type": "Organization", "name": "Eberhard-Karls-Universität Tübingen (uni-tuebingen.de) - DE" } }, { "@type": "Person", "name": "Lixu Wang", "affiliation": { "@type": "Organization", "name": "The Chinese University of Hong Kong Shenzhen (cuhk.edu.cn) - CN" } }, { "@type": "Person", "name": "Mingzhe liu", "affiliation": { "@type": "Organization", "name": "Shenzhen University (szu.edu.cn) - CN" } }] },
   { "@type": "ScholarlyArticle", "@id": "https://flopwise.github.io/PredImagine/#paper", "headline": "PredImagine: Latent Visual Imagination by Clean-Target Prediction, and What Flow Matching Adds",
-    "url": "https://flopwise.github.io/PredImagine/", "author": [{ "@type": "Person", "name": "Runguo Li" }] }
+    "url": "https://flopwise.github.io/PredImagine/", "author": [{ "@type": "Person", "name": "Runguo Li", "affiliation": { "@type": "Organization", "name": "University of Illinois at Urbana-Champaign (uiuc.edu) - US" } }, { "@type": "Person", "name": "Xuhan Sheng", "affiliation": { "@type": "Organization", "name": "Institute of Science Tokyo (isct.ac.jp) - JP" } }, { "@type": "Person", "name": "GAO JIE", "affiliation": { "@type": "Organization", "name": "University of Hong Kong (hku.hk) - HK" } }, { "@type": "Person", "name": "Yusen Wang", "affiliation": { "@type": "Organization", "name": "Henan University (henu.edu.cn) - CN" } }, { "@type": "Person", "name": "Jiachen Tu", "affiliation": { "@type": "Organization", "name": "University of Illinois at Urbana-Champaign (uiuc.edu) - US" } }, { "@type": "Person", "name": "Dezhen Lu", "affiliation": { "@type": "Organization", "name": "Eberhard-Karls-Universität Tübingen (uni-tuebingen.de) - DE" } }, { "@type": "Person", "name": "Lixu Wang", "affiliation": { "@type": "Organization", "name": "The Chinese University of Hong Kong Shenzhen (cuhk.edu.cn) - CN" } }, { "@type": "Person", "name": "Mingzhe liu", "affiliation": { "@type": "Organization", "name": "Shenzhen University (szu.edu.cn) - CN" } }] }
 ] }
 </script>
 <meta name="theme-color" content="#ffffff">
@@ -49,6 +49,7 @@
       <p class="eyebrow" data-in style="--d:0"><span>Latent visual imagination</span></p>
       <h1 class="hero__h" id="hero-h" data-in style="--d:0">Latent visual imagination needs prediction more than&nbsp;generation.</h1>
       <p class="hero__sub" data-in style="--d:1">PredImagine trains the producer of a vision-language model's imagined latents to predict the clean intermediate state. It repairs two hidden failures of flow-matching imagination, with no new parameters and no inference cost.</p>
+      <p class="byline" data-in style="--d:2">Runguo Li<sup>1,*</sup>, Xuhan Sheng<sup>2</sup>, GAO JIE<sup>3</sup>, Yusen Wang<sup>4</sup>, Jiachen Tu<sup>1</sup>, Dezhen Lu<sup>5</sup>, Lixu Wang<sup>6</sup>, Mingzhe liu<sup>7</sup></p>
       <p class="hero__cta" data-in style="--d:2">
         <a class="btn btn--acc" href="https://github.com/FlopWise/PredImagine" rel="noopener">Open on GitHub</a>
         <a class="btn btn--ghost" href="#start">Quick start</a>
@@ -178,11 +179,24 @@ less docs/reproduce.md</code></pre>
       <h2 class="sh__h" id="cite-h">Cite the paper and the code.</h2>
       <p class="sh__lead">The BibTeX entry for the paper will be added with its arXiv identifier.</p>
     </header>
+    <div class="card authors" data-rv>
+      <p class="authors__names">Runguo Li<sup>1,*</sup>, Xuhan Sheng<sup>2</sup>, GAO JIE<sup>3</sup>, Yusen Wang<sup>4</sup>, Jiachen Tu<sup>1</sup>, Dezhen Lu<sup>5</sup>, Lixu Wang<sup>6</sup>, Mingzhe liu<sup>7</sup></p>
+      <ol class="authors__aff">
+        <li><sup>1</sup> University of Illinois at Urbana-Champaign (uiuc.edu) - US</li>
+        <li><sup>2</sup> Institute of Science Tokyo (isct.ac.jp) - JP</li>
+        <li><sup>3</sup> University of Hong Kong (hku.hk) - HK</li>
+        <li><sup>4</sup> Henan University (henu.edu.cn) - CN</li>
+        <li><sup>5</sup> Eberhard-Karls-Universität Tübingen (uni-tuebingen.de) - DE</li>
+        <li><sup>6</sup> The Chinese University of Hong Kong Shenzhen (cuhk.edu.cn) - CN</li>
+        <li><sup>7</sup> Shenzhen University (szu.edu.cn) - CN</li>
+      </ol>
+      <p class="note"><sup>*</sup> Corresponding author: Runguo Li, runguol2@illinois.edu</p>
+    </div>
     <div class="term" data-rv>
       <button type="button" class="tbtn" data-copy="bibtex" aria-label="Copy BibTeX">copy</button>
 <pre class="term__body" id="bibtex"><code>@misc{li2026predimagine,
   title        = {PredImagine: Latent Visual Imagination by Clean-Target Prediction, and What Flow Matching Adds},
-  author       = {Runguo Li},
+  author       = {Runguo Li and Xuhan Sheng and {GAO JIE} and Yusen Wang and Jiachen Tu and Dezhen Lu and Lixu Wang and Mingzhe liu},
   year         = {2026},
   howpublished = {\url{https://github.com/FlopWise/PredImagine}},
   note         = {Code for the reproduction of the paper}

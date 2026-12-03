@@ -27,3 +27,26 @@ def test_page_has_no_hand_typed_accuracy_outside_the_data_elements():
 def test_site_builds_and_links_resolve(tmp_path):
     subprocess.run(["bash", str(SITE / "build.sh")], check=True, cwd=ROOT)
     assert (SITE / "dist" / "index.html").exists()
+
+
+# The author list as on arXiv (name as printed there, in order).
+ARXIV_AUTHORS = ["Runguo Li", "Xuhan Sheng", "GAO JIE", "Yusen Wang", "Jiachen Tu", "Dezhen Lu", "Lixu Wang", "Mingzhe liu"]
+
+
+def test_cff_authors_match_arxiv_list():
+    cff = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
+    pairs = re.findall(r"family-names: (\S+)\n\s+given-names: (\S+)", cff)
+    # "GAO JIE" on arXiv is family name GAO, given name JIE
+    assert [f"{g} {f}" for f, g in pairs] == ["Runguo Li", "Xuhan Sheng", "JIE GAO", "Yusen Wang", "Jiachen Tu", "Dezhen Lu", "Lixu Wang", "Mingzhe liu"], pairs
+
+
+def test_page_authors_match_arxiv_list():
+    html = (SITE / "home" / "index.html").read_text(encoding="utf-8")
+    bib = re.search(r"author\s*=\s*\{(.*)\},\n", html).group(1)
+    assert [n.strip("{}") for n in bib.split(" and ")] == ARXIV_AUTHORS, bib
+    ld = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, flags=re.S).group(1)
+    graph = json.loads(ld)["@graph"]
+    paper = next(g for g in graph if g["@type"] == "ScholarlyArticle")
+    assert [a["name"] for a in paper["author"]] == ARXIV_AUTHORS
+    byline = re.search(r'class="byline"[^>]*>(.*?)</p>', html, flags=re.S).group(1)
+    assert re.sub(r"<sup>[^<]*</sup>", "", byline).replace(" ,", ",") == ", ".join(ARXIV_AUTHORS)

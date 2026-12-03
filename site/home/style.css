@@ -91,3 +91,12 @@ td { color: var(--ink-2); }
 .js [data-rv].is-in { opacity: 1; translate: none; transition: opacity var(--t-2) var(--e-out), translate var(--t-3) var(--e-out); }
 @media (prefers-reduced-motion: reduce), print { .js [data-in], .js [data-rv] { opacity: 1; translate: none; transition: none; } }
 @media (max-width: 640px) { :root { --gut: 1.25rem; } .hero__h { font-size: 2rem; } .card { padding: var(--s-5); } }
+
+/* byline and author list */
+.byline { font-size: var(--fs-4); color: var(--ink-2); margin: 0 0 var(--s-5); max-width: 40rem; line-height: 1.5; }
+.byline sup, .authors__names sup { font-size: .7em; color: var(--mid); }
+.authors__names { font-size: var(--fs-4); color: var(--ink); margin: 0 0 var(--s-4); }
+.authors__aff { list-style: none; margin: 0 0 var(--s-4); padding: 0; font-size: var(--fs-2); color: var(--mid); }
+.authors__aff li { margin: 0 0 2px; }
+.authors__aff sup { font-size: .7em; margin-right: 2px; }
+.authors .note { margin-top: 0; }
